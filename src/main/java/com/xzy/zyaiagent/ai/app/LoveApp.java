@@ -1,10 +1,11 @@
 package com.xzy.zyaiagent.ai.app;
 
-import com.alibaba.cloud.ai.dashscope.api.DashScopeApi;
-import jakarta.annotation.Resource;
+import com.xzy.zyaiagent.ai.advisor.MyLoggerAdvisor;
+import com.xzy.zyaiagent.ai.advisor.MyPermissionAdvisor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
+import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.memory.InMemoryChatMemory;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
@@ -22,18 +23,27 @@ public class LoveApp {
             "引导用户详述事情经过、对方反应及自身想法，以便给出专属解决方案。";
 
     public LoveApp(ChatModel dashscopeChatModel) {
-        InMemoryChatMemory chatMemory = new InMemoryChatMemory();
+        ChatMemory chatMemory = new InMemoryChatMemory();
         chatClient = ChatClient.builder(dashscopeChatModel)
                 .defaultSystem(SYSTEM_PROMPT)
-                .defaultAdvisors(new MessageChatMemoryAdvisor(chatMemory))
+                .defaultAdvisors(
+                        new MessageChatMemoryAdvisor(chatMemory)
+                        ,new MyLoggerAdvisor()
+                //        ,new MyPermissionAdvisor()
+                )
                 .build();
     }
 
-    public String doChat(String message,String chatId) {
+    public String doChat(String message, String chatId) {
+        return doChat(message, chatId, true);
+    }
+
+    public String doChat(String message, String chatId, boolean hasPermission) {
         ChatResponse chatResponse = chatClient.prompt()
-                // 对话时动态设定拦截器参数，比如指定对话记忆的 id 和长度
+                // 对话时动态设定拦截器参数，比如指定对话记忆的 id、长度和权限
                 .advisors(advisor -> advisor.param("chat_memory_conversation_id", chatId)
-                        .param("chat_memory_response_size", 100))
+                        .param("chat_memory_response_size", 100)
+                        .param(MyPermissionAdvisor.HAS_PERMISSION_KEY, hasPermission))
                 .user(message)
                 .call()
                 .chatResponse();
