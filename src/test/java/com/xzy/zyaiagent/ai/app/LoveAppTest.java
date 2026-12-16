@@ -4,10 +4,8 @@ import cn.hutool.core.lang.UUID;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.boot.test.context.SpringBootTest;
 
-import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 class LoveAppTest {
@@ -32,6 +30,14 @@ class LoveAppTest {
         answer = loveApp.doChat(message, chatId);
         Assertions.assertNotNull(answer);
 
+    }
+
+    @Test
+    void testChatWithReport(){
+        String chatId = UUID.randomUUID().toString();
+        String message = "你好,我是小白，我想找寻我的另一半，我该如何做？";
+        LoveApp.LoveReport loveReport = loveApp.doChatWithReport(message, chatId);
+        Assertions.assertNotNull(loveReport);
     }
 
 }
