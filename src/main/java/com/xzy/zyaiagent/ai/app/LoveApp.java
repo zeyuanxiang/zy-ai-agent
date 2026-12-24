@@ -3,14 +3,21 @@ package com.xzy.zyaiagent.ai.app;
 import com.xzy.zyaiagent.ai.advisor.MyLoggerAdvisor;
 import com.xzy.zyaiagent.ai.advisor.MyPermissionAdvisor;
 import com.xzy.zyaiagent.ai.chatmemory.FileBasedChatMemory;
+import com.xzy.zyaiagent.ai.rag.LoveAppVectorStoreConfig;
+import com.xzy.zyaiagent.ai.rag.QueryRewriter;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
+import org.springframework.ai.chat.client.advisor.QuestionAnswerAdvisor;
+import org.springframework.ai.chat.client.advisor.RetrievalAugmentationAdvisor;
+import org.springframework.ai.chat.client.advisor.api.Advisor;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.memory.InMemoryChatMemory;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.PromptTemplate;
+import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
@@ -23,6 +30,12 @@ import static org.springframework.ai.chat.client.advisor.AbstractChatMemoryAdvis
 @Component
 @Slf4j
 public class LoveApp {
+
+    @Resource
+    private VectorStore loveAppVectorStore;
+
+    @Resource
+    private Advisor loveAppRagCloudAdvisor;
 
     private final ChatClient chatClient;
 
@@ -99,6 +112,51 @@ public class LoveApp {
         return loveReport;
     }
 
+
+    @Resource
+    private QueryRewriter QueryRewriter;
+
+
+    public String doChatWithRag(String message, String chatId) {
+
+        //查询重写
+        //String rewriteMessage = QueryRewriter.doQueryRewrite(message);
+        ChatResponse chatResponse = chatClient.prompt()
+                // 对话时动态设定拦截器参数，比如指定对话记忆的 id、长度和权限
+                .advisors(advisor -> advisor.param(CHAT_MEMORY_CONVERSATION_ID_KEY, chatId)
+                        .param(CHAT_MEMORY_RETRIEVE_SIZE_KEY, 100)
+                )
+                //开启日志
+                .advisors(new MyLoggerAdvisor())
+                //启用知识库问答
+                .advisors(new QuestionAnswerAdvisor(loveAppVectorStore))
+                .user(message)
+                .call()
+                .chatResponse();
+        String content =  chatResponse.getResult().getOutput().getText();
+        log.info("content:{}",content);
+        return content;
+
+    }
+
+
+    public String doChatWithCloudRag(String message, String chatId) {
+        ChatResponse chatResponse = chatClient.prompt()
+                // 对话时动态设定拦截器参数，比如指定对话记忆的 id、长度和权限
+                .advisors(advisor -> advisor.param(CHAT_MEMORY_CONVERSATION_ID_KEY, chatId)
+                        .param(CHAT_MEMORY_RETRIEVE_SIZE_KEY, 100)
+                )
+                //开启日志
+                .advisors(new MyLoggerAdvisor())
+                //启用知识库问答
+                .advisors(loveAppRagCloudAdvisor)
+                .user(message)
+                .call()
+                .chatResponse();
+        String content =  chatResponse.getResult().getOutput().getText();
+        log.info("content:{}",content);
+        return content;
+    }
 
 
 }
