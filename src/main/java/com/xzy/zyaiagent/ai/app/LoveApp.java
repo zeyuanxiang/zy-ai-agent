@@ -17,6 +17,7 @@ import org.springframework.ai.chat.memory.InMemoryChatMemory;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.PromptTemplate;
+import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
@@ -158,5 +159,26 @@ public class LoveApp {
         return content;
     }
 
+    @Resource
+    public ToolCallback[] allTools;
+
+    public String doChatWithTools(String message, String chatId) {
+        ChatResponse chatResponse = chatClient.prompt()
+                // 对话时动态设定拦截器参数，比如指定对话记忆的 id、长度和权限
+                .advisors(advisor -> advisor.param(CHAT_MEMORY_CONVERSATION_ID_KEY, chatId)
+                        .param(CHAT_MEMORY_RETRIEVE_SIZE_KEY, 100)
+                )
+                //开启日志
+                .advisors(new MyLoggerAdvisor())
+                //启用知识库问答
+                //.advisors(loveAppRagCloudAdvisor)
+                .tools(allTools)
+                .user(message)
+                .call()
+                .chatResponse();
+        String content =  chatResponse.getResult().getOutput().getText();
+        log.info("content:{}",content);
+        return content;
+    }
 
 }
