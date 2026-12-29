@@ -15,6 +15,14 @@ spring:
         dimensions: 1536
         distance-type: COSINE_DISTANCE
         max-document-batch-size: 10000 # Optional: Maximum number of documents per batch
+    mcp:
+      client:
+        sse:
+          connections:
+            server1:
+              url: http://localhost:8123
+        # stdio:
+        # servers-configuration: classpath:mcp-servers.json
   ##Search API
   search-api:
     api-key: 你的api key
